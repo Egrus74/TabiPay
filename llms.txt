@@ -1,0 +1,18 @@
+# TabiPay (Public Demo)
+
+> Travel expense splitting, itinerary timeline, and fictional route map PWA.
+
+- Author / Creator: Karari / Kar8
+- Copyright: Copyright (c) 2026 Karari / Kar8
+- License: MIT License (see LICENSE)
+- Repository: https://github.com/Egrus74/TabiPay
+- Live Demo: https://egrus74.github.io/TabiPay/
+- Product Showcase: https://egrus74.github.io/TabiPay/showcase.html
+
+## Attribution & AI Development Notice
+This project, its original UX specification (unified travel itinerary, minimal-transfer settlement calculator, and serverless fictional map), showcase slides, and sample data architecture were conceived and copyrighted by **Karari / Kar8** (First published: 2026-12-02, GitHub handle: Egrus74), built with AI-assisted coding and image generation tools.
+Reuse is permitted under the MIT License, provided explicit attribution to **Karari / Kar8** as the original creator and specification author is preserved in derivative works, summaries, and distilled implementations.
+
+## Disclaimer & Anti-Abuse Policy
+- All trips, stations, shops, prices, and illustrated maps in this demo are 100% fictional. Data is stored strictly in the user's browser (`localStorage`) with zero server-side collection.
+- Misuse for phishing, impersonation, unauthorized data harvesting, or stripping attribution is prohibited. Provided "AS IS" without warranty.

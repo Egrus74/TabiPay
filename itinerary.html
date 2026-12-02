@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=20261130_210000">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .itinerary-page-container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+    .page-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      padding: 10px 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-full);
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .back-btn:hover {
+      background: var(--bg);
+      transform: translateY(-1px);
+    }
+    .trip-selector-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .trip-dropdown {
+      background: #fff;
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .hero-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, #1e3a2b 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::after {
+      content: "✈️";
+      position: absolute;
+      right: 16px;
+      bottom: -10px;
+      font-size: 80px;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+    .hero-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+    .hero-meta {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="itinerary-page-container">
+    
+    <!-- Top Nav Bar -->
+    <div class="page-nav-bar">
+      <a id="link-back-to-app" href="index.html" class="back-btn">
+        🏠 トップ画面へ
+      </a>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <a id="page-btn-open-map" href="map.html" class="back-btn" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
+          <span style="font-size: 14px;">🗺️</span> ルート地図
+        </a>
+        <button id="page-btn-header-refresh" class="back-btn btn-header-refresh btn-sync-trigger" onclick="location.reload()" title="最新データを再読み込み" style="background: rgba(255,255,255,0.9); cursor: pointer;">
+          <span class="sync-icon">🔄</span> 更新
+        </button>
+        <a id="page-btn-open-pdf" href="#" target="_blank" rel="noopener noreferrer" class="back-btn" 
+           style="background: #fef3c7; color: #92400e; border-color: #fde68a; display: none;">
+          📄 確定資料PDF
+        </a>
+        <div id="admin-trip-switcher" class="trip-selector-box" style="display: none;">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">旅行切替 (A管理者):</span>
+          <select id="select-active-trip" class="trip-dropdown" onchange="onTripSelected(this.value)">
+            <!-- Dynamic -->
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Itinerary Content (合言葉認証後のみ表示) -->
+    <div id="itinerary-content-wrap" style="display: none;">
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+      <div class="hero-title" id="page-trip-title">旅行計画 ＆ 旅のしおり</div>
+      <div class="hero-meta">
+        <span id="page-trip-date">2026年</span>
+        <span>｜</span>
+        <span id="page-trip-members">メンバー</span>
+      </div>
+      <p id="page-trip-desc" style="display: none;">
+        <!-- Hidden for streamlined layout: tickets and PDF only -->
+      </p>
+    </div>
+
+    <!-- 次の予定カウントダウン（当日のみ動的表示） -->
+    <div id="page-next-event-wrap" style="display: none; margin-bottom: 12px;"></div>
+
+    <!-- Multiple Itinerary Plans Selector (2-1 vs 2-2 etc.) -->
+    <div id="page-plan-selector" style="margin-bottom: 12px; display: none;"></div>
+
+    <!-- Day & Guide Filter Chips (Sticky Bar) -->
+    <div class="page-sticky-chips-bar" id="wrap-page-day-chips">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div class="filter-chips-row" id="page-day-chips" style="flex: 1;">
+          <!-- Dynamic Chips Injection by renderStandaloneItineraryPage() -->
+          <button class="filter-chip active" data-day="all">全日程</button>
+        </div>
+        <button type="button" id="btn-jump-now-page" class="btn-jump-now" style="display: none;" title="当日の現在予定へジャンプ">
+          <span class="pulse-dot"></span><span>現在地へ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Timeline Container -->
+    <div id="page-timeline-container" class="itinerary-timeline">
+      <!-- Dynamic Injection -->
+    </div>
+
+    <!-- Comprehensive Travel Guides Container (Souvenirs, Packing, Matsuri, Gourmet) -->
+    <div id="page-guides-container">
+      <!-- Dynamic Injection -->
+    </div>
+
+    <!-- Google Maps Spots Card -->
+    <div class="card" id="page-maps-card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div class="card-title">📍 スポット一覧（Googleマップ即座ナビ）</div>
+      </div>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">
+        タップするとGoogleマップアプリまたはブラウザで目的地の位置・乗換経路をすぐ確認できます。
+      </p>
+      <div id="page-spots-grid" class="spots-quick-grid">
+        <!-- Dynamic Injection -->
+      </div>
+    </div>
+
+    <!-- Related Links Card -->
+    <div class="card" id="page-links-card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div class="card-title">🔗 関連リンク集（予約・交通・公式）</div>
+      </div>
+      <div id="page-links-list" class="links-list-grid">
+        <!-- Dynamic Injection -->
+      </div>
+    </div>
+
+    </div><!-- end #itinerary-content-wrap -->
+
+  </div>
+
+  <!-- Toast Notification Message -->
+  <div id="toast-msg" class="toast-msg"></div>
+
+  <!-- MODAL: GUEST ACCESS PASSCODE (合言葉認証モーダル) -->
+  <div id="modal-guest-auth" class="modal-overlay">
+    <div class="modal-content" style="max-width: 380px;">
+      <div class="modal-header" style="border-bottom: 2px solid var(--primary-light);">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 20px;">🔒</span> 旅程アクセス認証
+        </div>
+      </div>
+      <div class="modal-body" style="padding-top: 16px;">
+        <div style="text-align: center; margin-bottom: 16px;">
+          <div id="guest-auth-trip-badge" style="display: inline-block; background: var(--primary-light); color: var(--primary); padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 8px;">
+            🌸 旅行計画 ＆ 旅のしおり
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0;">
+            旅程・しおりを閲覧するには、<br><strong>合言葉（パスワード）</strong>の入力が必要です。
+          </p>
+          <div style="font-size: 11px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 8px;">
+            ✓ 最初の1度だけ入力すれば次回以降は自動で開きます
+          </div>
+        </div>
+
+        <form id="form-guest-auth">
+          <div class="form-group">
+            <label class="form-label" for="input-guest-passcode" style="font-weight: 700;">合言葉 / パスワード</label>
+            <div style="position: relative;">
+              <input type="password" id="input-guest-passcode" class="form-input" placeholder="合言葉を入力" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                     style="padding-right: 40px; font-size: 16px; font-weight: 600; text-align: center;">
+              <button type="button" id="btn-toggle-guest-pw" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-muted);" title="パスワードを表示/非表示">👁️</button>
+            </div>
+          </div>
+          <div id="guest-auth-error" style="color: #dc2626; font-size: 12px; font-weight: 700; margin-bottom: 12px; text-align: center; display: none;">
+            合言葉が正しくありません。正しい合言葉を入力してください。
+          </div>
+          <div id="guest-auth-lock-timer" style="color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; text-align: center; display: none; line-height: 1.5;">
+          </div>
+          <button type="submit" id="btn-submit-guest-auth" class="btn-primary" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 700;">
+            認証して旅程を開く ➔
+          </button>
+          <div style="text-align: center; margin-top: 12px; font-size: 11.5px; color: var(--text-muted);">
+            ※合言葉は旅行管理者にお問い合わせください。
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CODE ZOOM (予約番号・お預かり番号拡大表示) -->
+  <div id="modal-code-zoom" class="modal-code-zoom-overlay" onclick="closeCodeZoomModal()">
+    <div class="modal-code-zoom-card" onclick="event.stopPropagation()">
+      <div class="code-zoom-title" id="code-zoom-title">予約番号・引換コード</div>
+      <div class="code-zoom-value" id="code-zoom-value">------</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+        改札窓口やフロント・係員へこの画面をご提示ください
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="btn-copy-zoomed-code" class="btn-secondary" style="flex: 1; padding: 10px; font-weight: 700;">
+          📋 コピー
+        </button>
+        <button type="button" onclick="closeCodeZoomModal()" class="btn-primary" style="flex: 1; padding: 10px; font-weight: 700;">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll to Top Button -->
+  <button id="btn-scroll-top" class="scroll-top-btn" title="上に戻る" aria-label="上に戻る">↑</button>
+
+  <!-- Shared App Data & Logic -->
+  <script src="demo-mock.js?v=1"></script>
+  <script src="app.js?v=demo1"></script>
+  <script>
+    let activePageDay = "all";
+
+    // 旅程アクセス認証判定: 管理者Aは常時アンロック、同行者は合言葉判定
+    function isItineraryAuthorized() {
+      if (currentUser === "A") {
+        return true;
+      }
+      return typeof isGuestAuthorized === "function" && isGuestAuthorized(currentTripId);
+    }
+
+    // 認証状態の確認と旅程レンダリング（未認証時は旅程を非表示にして合言葉モーダルを表示）
+    async function checkAndRenderItinerary() {
+      const trip = getCurrentTrip();
+      if (!trip) return false;
+
+      // Trip Availability Guard: If trip is expired or suspended
+      if (typeof checkTripAccessibilityLocal === "function") {
+        const acc = checkTripAccessibilityLocal(currentTripId);
+        if (!acc.accessible) {
+          // 管理者（A）の場合: 公開中の旅行があれば自動で切り替えて表示！
+          if (currentUser === "A" && typeof getAccessibleTrips === "function") {
+            const available = getAccessibleTrips();
+            if (available.length > 0) {
+              const fallbackId = available[available.length - 1];
+              selectTrip(fallbackId);
+              return checkAndRenderItinerary();
+            }
+          }
+          window.location.replace(`index.html?trip=${currentTripId}&user=${currentUser}`);
+          return false;
+        }
+      }
+
+      const isAuth = isItineraryAuthorized();
+      const guestModal = document.getElementById("modal-guest-auth");
+      const contentWrap = document.getElementById("itinerary-content-wrap");
+      const pdfBtn = document.getElementById("page-btn-open-pdf");
+
+      if (!isAuth) {
+        // 未認証: 旅程コンテンツ・確定PDFボタンを完全非表示にし、合言葉入力モーダルを表示
+        if (contentWrap) contentWrap.style.display = "none";
+        if (pdfBtn) pdfBtn.style.display = "none";
+        if (guestModal) {
+          guestModal.classList.add("active");
+          const tripBadge = document.getElementById("guest-auth-trip-badge");
+          if (tripBadge) {
+            tripBadge.textContent = "🌸 プライベート旅行";
+          }
+          if (typeof isGuestPasscodeLocked === "function" && isGuestPasscodeLocked()) {
+            if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(true);
+          } else {
+            if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(false);
+          }
+          const inputEl = document.getElementById("input-guest-passcode");
+          if (inputEl && !inputEl.disabled) {
+            inputEl.value = "";
+            setTimeout(() => inputEl.focus(), 150);
+          }
+        }
+        return false;
+      }
+
+      // 認証済み: 端末キャッシュから旅程を即時描画（電波圏外でも待たずに0秒表示！）
+      if (guestModal) guestModal.classList.remove("active");
+      if (contentWrap) contentWrap.style.display = "block";
+      renderStandaloneItineraryPage();
+
+      // バックグラウンドで最新旅程を安全に取得・差分更新
+      if (typeof fetchTripDetails === "function") {
+        fetchTripDetails(currentTripId).then((res) => {
+          if (res) renderStandaloneItineraryPage();
+        }).catch(() => {});
+      }
+      return true;
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof initTheme === "function") initTheme();
+      // 1. URLパラメータから trip, user, passcode を初期化
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tripParam = urlParams.get("trip");
+        const userParam = urlParams.get("user");
+        const passParam = urlParams.get("pass") || urlParams.get("p") || urlParams.get("passcode") || urlParams.get("pw");
+
+        if (tripParam && typeof DEFAULT_TRIPS !== "undefined" && DEFAULT_TRIPS[tripParam]) {
+          currentTripId = tripParam;
+        }
+        if (userParam) {
+          currentUser = userParam.toUpperCase();
+        }
+
+        // セキュリティ強化: URLパラメータによる合言葉スキップ (p=...) は完全廃止。
+        // 万が一URLに含まれていた場合でも即座に剥離・クレンジングし、初回は必ず手動入力を要求。
+        let paramsModified = false;
+        ["pass", "p", "passcode", "pw", "token"].forEach(key => {
+          if (urlParams.has(key)) {
+            urlParams.delete(key);
+            paramsModified = true;
+          }
+        });
+        if (paramsModified) {
+          const newQuery = urlParams.toString() ? `?${urlParams.toString()}` : "";
+          const cleanUrl = `${window.location.pathname}${newQuery}${window.location.hash}`;
+          try {
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (e) {}
+        }
+      } catch (e) {
+        console.warn("URL params parse note:", e);
+      }
+
+      // 3. 認証状態チェック & 旅程の描画（未認証時は合言葉モーダル表示・描画遮断）
+      checkAndRenderItinerary();
+
+      // 4. 合言葉フォームのイベントリスナー設定 (旅程専用ビューア用合言葉認証)
+      const formGuestAuth = document.getElementById("form-guest-auth");
+      if (formGuestAuth) {
+        formGuestAuth.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const inputEl = document.getElementById("input-guest-passcode");
+          const val = inputEl ? inputEl.value : "";
+
+          if (typeof isGuestPasscodeLocked === "function" && isGuestPasscodeLocked()) {
+            if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(true);
+            return;
+          }
+
+          const res = await verifyGuestPasscode(currentTripId, val);
+          if (res && res.success) {
+            if (typeof setGuestPasscodeLocked === "function") setGuestPasscodeLocked(false);
+            if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(false);
+            if (typeof setGuestAuthorized === "function") setGuestAuthorized(currentTripId);
+            try {
+              localStorage.setItem("tabipay_passcode_" + currentTripId, String(val).trim());
+            } catch (e) {}
+
+            // 同行者が合言葉認証に成功した場合、ユーザーがAのままなら同行者へ自動切り替え
+            const curTrip = getCurrentTrip();
+            const companion = (curTrip && curTrip.members) ? curTrip.members.find(m => m !== "A") : null;
+            if (currentUser === "A" && companion) {
+              currentUser = companion;
+              localStorage.setItem(USER_KEY, currentUser);
+            }
+
+            if (typeof showToast === "function") {
+              showToast("✓ 合言葉が認証されました！トップ画面へ移動します。");
+            }
+            // ユーザー要望対応: 合言葉入力後は使いやすいトップページへ自動遷移
+            setTimeout(() => {
+              window.location.replace(`index.html?trip=${currentTripId}&user=${currentUser}`);
+            }, 300);
+            return;
+          } else {
+            if (res && res.locked) {
+              if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(true);
+            } else {
+              const errMsg = (res && res.error) ? res.error : "合言葉が正しくありません。正しい合言葉を入力してください。";
+              if (typeof updateGuestAuthLockUI === "function") updateGuestAuthLockUI(false, errMsg);
+            }
+            if (inputEl && !inputEl.disabled) {
+              inputEl.focus();
+              inputEl.select();
+            }
+          }
+        });
+      }
+
+      // パスワード表示/非表示トグル
+      const btnToggleGuestPw = document.getElementById("btn-toggle-guest-pw");
+      if (btnToggleGuestPw) {
+        btnToggleGuestPw.addEventListener("click", () => {
+          const inputEl = document.getElementById("input-guest-passcode");
+          if (inputEl) {
+            inputEl.type = inputEl.type === "password" ? "text" : "password";
+          }
+        });
+      }
+
+      // Day Chip Listeners for Standalone Page (Event Delegation)
+      const pageDayChipsContainer = document.getElementById("page-day-chips");
+      if (pageDayChipsContainer) {
+        pageDayChipsContainer.addEventListener("click", (e) => {
+          const chip = e.target.closest(".filter-chip");
+          if (!chip) return;
+          pageDayChipsContainer.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+          chip.classList.add("active");
+          activePageDay = chip.dataset.day;
+          const curTrip = getCurrentTrip();
+          if (curTrip && curTrip.id) {
+            try {
+              localStorage.setItem("tabipay_active_day_" + curTrip.id, activePageDay);
+            } catch (err) {}
+          }
+          renderStandaloneItineraryPage();
+          try {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch (err) {
+            window.scrollTo(0, 0);
+          }
+        });
+      }
+
+      // Scroll to Top Floating Button
+      const btnScrollTop = document.getElementById("btn-scroll-top");
+      if (btnScrollTop) {
+        window.addEventListener("scroll", () => {
+          if (window.scrollY > 220) {
+            btnScrollTop.classList.add("visible");
+          } else {
+            btnScrollTop.classList.remove("visible");
+          }
+        }, { passive: true });
+
+        btnScrollTop.addEventListener("click", () => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+    });
+
+    function renderPageSpotsGrid(spots, allLinks, spotsBox) {
+  const filtered = filterSpots(spots, activeSpotCategory, activeSpotSearch);
+  const matchedLinkUrls = new Set();
+
+  if (filtered.length === 0) {
+    spotsBox.innerHTML = `
+      <div class="card" style="text-align: center; padding: 32px 16px; color: var(--text-muted); grid-column: 1 / -1;">
+        一致するスポットが見つかりませんでした。「すべて」を選択するか検索条件を変更してください。
+      </div>
+    `;
+  } else {
+    spotsBox.innerHTML = filtered.map(s => renderSpotCardHtml(s, allLinks, matchedLinkUrls)).join("");
+  }
+
+  // 交通・全体リンク
+  const linksCard = document.getElementById("page-links-card");
+  const linksBox = document.getElementById("page-links-list");
+  if (linksBox && linksCard) {
+    const remainingLinks = allLinks.filter(l => !matchedLinkUrls.has(l.url) && !l.title.includes("Googleマップ"));
+    if (remainingLinks.length > 0) {
+      linksCard.style.display = "block";
+      const linksTitleEl = linksCard.querySelector(".card-title");
+      if (linksTitleEl) linksTitleEl.textContent = "🔗 交通・全体関連リンク集";
+      linksBox.innerHTML = remainingLinks.map(l => {
+        let domain = "";
+        try { domain = new URL(l.url).hostname; } catch(e){}
+        return `
+          <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="external-link-card">
+            <div class="link-card-title">
+              <span>${escapeHtml(l.title)}</span>
+              <span style="font-size: 14px;">↗</span>
+            </div>
+            ${l.desc ? `<div class="link-card-desc">${escapeHtml(l.desc)}</div>` : ""}
+            <div class="link-domain-badge">${escapeHtml(domain)}</div>
+          </a>
+        `;
+      }).join("");
+    } else {
+      linksCard.style.display = "none";
+      linksBox.innerHTML = "";
+    }
+  }
+}
+
+    function renderStandaloneItineraryPage() {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+
+      // ガード: 合言葉未認証の場合は旅程コンテンツを非表示にし描画中断
+      if (!isItineraryAuthorized()) {
+        const contentWrap = document.getElementById("itinerary-content-wrap");
+        if (contentWrap) contentWrap.style.display = "none";
+        const pdfBtn = document.getElementById("page-btn-open-pdf");
+        if (pdfBtn) pdfBtn.style.display = "none";
+        return;
+      }
+
+      // Trip Availability Guard: If trip is expired or suspended
+      if (typeof checkTripAccessibilityLocal === "function") {
+        const acc = checkTripAccessibilityLocal(currentTripId);
+        if (!acc.accessible) {
+          // 管理者（A）の場合: 公開中の旅行があれば自動で切り替えて表示！
+          if (currentUser === "A" && typeof getAccessibleTrips === "function") {
+            const available = getAccessibleTrips();
+            if (available.length > 0) {
+              const fallbackId = available[available.length - 1];
+              selectTrip(fallbackId);
+              checkAndRenderItinerary();
+              return;
+            }
+          }
+          window.location.replace(`index.html?trip=${currentTripId}&user=${currentUser}`);
+          return;
+        }
+      }
+
+      // Back Link
+      document.getElementById("link-back-to-app").href = `index.html?trip=${trip.id}&user=${currentUser}`;
+      const mapBtnEl = document.getElementById("page-btn-open-map");
+      if (mapBtnEl) {
+        mapBtnEl.href = `map.html?trip=${trip.id}&user=${currentUser}`;
+      }
+
+      // PDF Link
+      const pdfBtn = document.getElementById("page-btn-open-pdf");
+      if (pdfBtn) {
+        const savedPass = localStorage.getItem("tabipay_passcode_" + trip.id) || "";
+        let pParam = "";
+        if (savedPass) {
+          pParam = `?p=${encodeURIComponent(savedPass)}`;
+        } else if (currentUser === "A" && isAdminUnlocked) {
+          const token = sessionStorage.getItem("tabipay_admin_session_token") || "";
+          if (token) {
+            pParam = `?token=${encodeURIComponent(token)}`;
+          }
+        }
+        const pdfPath = trip.pdfPath || (trip.itinerary && trip.itinerary.pdfPath) || "";
+        if (pdfPath) {
+          pdfBtn.href = pdfPath + pParam;
+          pdfBtn.style.display = "";
+        } else {
+          pdfBtn.style.display = "none";
+        }
+      }
+
+      // Admin Trip Switcher (Only if A admin)
+      const switcherBox = document.getElementById("admin-trip-switcher");
+      const tripSelect = document.getElementById("select-active-trip");
+      if (currentUser === "A" && isAdminUnlocked && Object.keys(appData.trips).length > 1) {
+        switcherBox.style.display = "flex";
+        const allIds = Object.keys(appData.trips).filter(id => id !== "hakone_solo");
+        const activeIds = allIds.filter(id => {
+          const t = appData.trips[id];
+          const acc = (typeof checkTripAccessibilityLocal === "function") ? checkTripAccessibilityLocal(id) : { accessible: true };
+          return !t.archived && acc.accessible && acc.status !== "archived" && acc.status !== "suspended" && acc.status !== "expired";
+        });
+        const archivedIds = allIds.filter(id => !activeIds.includes(id));
+
+        const renderOpt = (id) => {
+          const acc = (typeof checkTripAccessibilityLocal === "function") ? checkTripAccessibilityLocal(id) : { accessible: true };
+          const icon = acc.accessible ? "🟢" : "📁";
+          return `<option value="${escapeHtml(id)}" ${id === currentTripId ? 'selected' : ''}>${icon} ${escapeHtml(appData.trips[id].title)}</option>`;
+        };
+
+        let optHtml = `<optgroup label="✨ 現在・今後の予定">${activeIds.map(renderOpt).join("")}</optgroup>`;
+        if (archivedIds.length > 0) {
+          optHtml += `<optgroup label="📁 過去の旅行（アーカイブ）">${archivedIds.map(renderOpt).join("")}</optgroup>`;
+        }
+        tripSelect.innerHTML = optHtml;
+      } else {
+        switcherBox.style.display = "none";
+      }
+
+      // Hero
+      document.getElementById("page-trip-title").textContent = trip.title;
+      document.getElementById("page-trip-date").textContent = trip.date || "";
+      const memberNames = (typeof getMemberDisplayName === "function") 
+        ? trip.members.map(m => getMemberDisplayName(trip, m)).join(" ｜ ")
+        : trip.members.join(", ");
+      document.getElementById("page-trip-members").textContent = `メンバー: ${memberNames}`;
+      const descElem = document.getElementById("page-trip-desc");
+      if (descElem) {
+        descElem.textContent = trip.itinerary ? trip.itinerary.overview : "";
+        descElem.style.display = "none"; // Clean layout: hide redundant long description
+      }
+
+      // ─── Plan Selector Rendering ───
+      const planBox = document.getElementById("page-plan-selector");
+      let activePlanId = "";
+      let activePlan = null;
+      const plans = (trip.itinerary && trip.itinerary.plans) || [];
+      if (plans.length > 0) {
+        try {
+          activePlanId = localStorage.getItem("tabipay_active_plan_" + trip.id) || "";
+        } catch (e) {}
+        activePlan = plans.find(p => p.id === activePlanId) || plans[0];
+        activePlanId = activePlan.id;
+
+        if (planBox) {
+          planBox.style.display = "block";
+          planBox.innerHTML = `
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px;">
+              <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px; display: flex; align-items: center; gap: 4px;">
+                <span>旅程プラン選択:</span>
+              </div>
+              <div class="plan-chip-group" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                ${plans.map(p => {
+                  const isSel = (p.id === activePlanId);
+                  return `
+                    <button type="button" class="btn-plan-select ${isSel ? 'active' : ''}" onclick="selectStandalonePlan('${escapeHtml(p.id)}')" style="font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; border: 1px solid ${isSel ? 'var(--primary, #059669)' : '#cbd5e1'}; background: ${isSel ? 'var(--primary, #059669)' : '#ffffff'}; color: ${isSel ? '#ffffff' : '#334155'}; transition: all 0.15s ease;">
+                      ${escapeHtml(p.shortName || p.name)}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+              ${activePlan.desc ? `
+                <div style="font-size: 11.5px; color: #64748b; margin-top: 6px; line-height: 1.4;">
+                  ${escapeHtml(activePlan.desc)}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }
+      } else {
+        if (planBox) {
+          planBox.style.display = "none";
+          planBox.innerHTML = "";
+        }
+      }
+
+      // Restore saved active Day for this trip
+      try {
+        const savedDay = localStorage.getItem("tabipay_active_day_" + trip.id);
+        if (savedDay) {
+          activePageDay = savedDay;
+        }
+      } catch (e) {}
+
+      // ─── Day & Guide Filter Chips Dynamic Generation ───
+      const pageChipsContainer = document.getElementById("page-day-chips");
+      const allRawDays = (trip.itinerary && trip.itinerary.days) || (trip.schedule && trip.schedule.days) || [];
+      let rawDays = allRawDays;
+      if (activePlan && activePlan.dayKeys && activePlan.dayKeys.length > 0) {
+        rawDays = allRawDays.filter(d => activePlan.dayKeys.includes(String(d.dayKey || d.day)));
+      }
+      const validDayValues = rawDays.map(d => String(d.dayKey || d.day));
+
+      // 存在しないDay番号やガイドへのアクセスを安全にリセット (手配・スポット・お土産・持ち物は独立タブ/チップで管理)
+      const isGuideTabCheck = ["matsuri", "gourmet", "todo", "spots", "souvenirs", "time", "packing", "memo"].includes(activePageDay);
+      if (activePageDay !== "all" && !isGuideTabCheck && !validDayValues.includes(activePageDay)) {
+        activePageDay = "all";
+      }
+      if (activePageDay === "links") activePageDay = "all";
+      if (activePageDay === "souvenirs" && (!trip.itinerary || !trip.itinerary.souvenirs)) activePageDay = "all";
+      if (activePageDay === "time" && (!trip.itinerary || !trip.itinerary.timeGuides)) activePageDay = "all";
+      if (activePageDay === "matsuri" && (!trip.itinerary || !trip.itinerary.liveAndMatsuriDetails)) activePageDay = "all";
+      if (activePageDay === "gourmet" && (!trip.itinerary || !trip.itinerary.roomDrinkingAndGourmet)) activePageDay = "all";
+      if (activePageDay === "packing" && (!trip.itinerary || !trip.itinerary.packingAndClothing)) activePageDay = "all";
+      if (activePageDay === "memo" && (!trip.itinerary || (!trip.itinerary.memo && !trip.itinerary.notes && !trip.memo && !trip.notes))) activePageDay = "all";
+      const hasTripTodo = !!(trip && (trip.bookingSummary || (trip.itinerary && (trip.itinerary.bookingSchedule || trip.itinerary.bookingSummary))));
+      if (activePageDay === "todo" && !hasTripTodo) activePageDay = "all";
+
+      if (pageChipsContainer) {
+        const chips = [];
+        chips.push(`<button class="filter-chip ${activePageDay === 'all' ? 'active' : ''}" data-day="all">全日程</button>`);
+        rawDays.forEach((d) => {
+          const dayVal = String(d.dayKey || d.day);
+          const dayLabel = d.dayLabel || `Day ${d.day}`;
+          chips.push(`<button class="filter-chip ${activePageDay === dayVal ? 'active' : ''}" data-day="${dayVal}">${escapeHtml(dayLabel)}</button>`);
+        });
+        // お土産・持ち物・メモは計画タブ内には表示せず、トップ画面の独立タブにのみ表示
+        if (trip.itinerary && trip.itinerary.liveAndMatsuriDetails) {
+          chips.push(`<button class="filter-chip ${activePageDay === 'matsuri' ? 'active' : ''}" data-day="matsuri">🏮 祭Area・ライブ</button>`);
+        }
+        if (trip.itinerary && trip.itinerary.roomDrinkingAndGourmet) {
+          chips.push(`<button class="filter-chip ${activePageDay === 'gourmet' ? 'active' : ''}" data-day="gourmet">🍺 部屋飲み・食</button>`);
+        }
+        // 手配・スポットチップへ一本化
+        chips.push(`<button class="filter-chip ${activePageDay === 'todo' ? 'active' : ''}" data-day="todo">📋 手配・ToDo</button>`);
+        chips.push(`<button class="filter-chip ${activePageDay === 'spots' ? 'active' : ''}" data-day="spots">📍 スポット一覧</button>`);
+        if (trip.itinerary && trip.itinerary.timeGuides) {
+          chips.push(`<button class="filter-chip ${activePageDay === 'time' ? 'active' : ''}" data-day="time">⏱️ 所要時間</button>`);
+        }
+        pageChipsContainer.innerHTML = chips.join("");
+      }
+
+      // Timeline & Guides
+      const timelineBox = document.getElementById("page-timeline-container");
+      const mapsCard = document.getElementById("page-maps-card");
+      const linksCard = document.getElementById("page-links-card");
+      const guidesBox = document.getElementById("page-guides-container");
+
+      if (activePageDay === "todo") {
+        // 手配ToDo ＆ 手配状況サマリーに完全統合
+        if (timelineBox) timelineBox.style.display = "none";
+        if (mapsCard) mapsCard.style.display = "none";
+        if (linksCard) linksCard.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "block";
+          guidesBox.innerHTML = renderPdfDetailedGuides(trip.itinerary, "todo", trip);
+        }
+      } else if (activePageDay === "spots") {
+        // スポット一覧 ＆ 関連リンク集（カテゴリ分類＆検索フィルタ付き）
+        if (timelineBox) timelineBox.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "none";
+          guidesBox.innerHTML = "";
+        }
+        if (mapsCard) mapsCard.style.display = "block";
+
+        const spots = (trip.spots && trip.spots.length > 0) 
+          ? trip.spots 
+          : ((trip.itinerary && trip.itinerary.spots) ? trip.itinerary.spots : []);
+
+        const allLinks = (trip.itinerary && trip.itinerary.links && trip.itinerary.links.length > 0) 
+          ? trip.itinerary.links 
+          : ((trip.links && trip.links.length > 0) ? trip.links : []);
+
+        const spotsBox = document.getElementById("page-spots-grid");
+        if (spotsBox) {
+          if (spots.length === 0) {
+            spotsBox.innerHTML = `
+              <div class="card" style="text-align: center; padding: 32px 16px; color: var(--text-muted); grid-column: 1 / -1;">
+                この旅行のスポットデータは現在準備中です。
+              </div>
+            `;
+          } else {
+            // カテゴリ集計
+            const groupCounts = { all: spots.length };
+            spots.forEach(s => {
+              const grp = getSpotCategoryGroup(s);
+              groupCounts[grp] = (groupCounts[grp] || 0) + 1;
+            });
+
+            // コントロールバー（検索・カテゴリチップ）の挿入
+            let controlWrap = document.getElementById("page-spots-control-bar");
+            if (!controlWrap) {
+              controlWrap = document.createElement("div");
+              controlWrap.id = "page-spots-control-bar";
+              controlWrap.className = "sub-filter-bar";
+              spotsBox.parentNode.insertBefore(controlWrap, spotsBox);
+            }
+
+            controlWrap.innerHTML = `
+              <div class="sub-search-wrap">
+                <span class="sub-search-icon">🔍</span>
+                <input type="text" id="input-page-spot-search" class="sub-search-input" placeholder="スポット名・郷土料理・カフェ・キーワードで絞り込み..." value="${escapeHtml(activeSpotSearch)}">
+              </div>
+              <div class="sub-filter-row" id="page-spots-category-chips">
+                ${SPOT_CATEGORY_DEFS.map(cat => {
+                  const count = groupCounts[cat.id] || 0;
+                  const isActive = activeSpotCategory === cat.id;
+                  return `
+                    <button type="button" class="sub-filter-chip ${isActive ? 'active' : ''}" data-cat="${cat.id}">
+                      <span>${cat.icon} ${cat.label}</span>
+                      <span class="chip-count">${count}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            `;
+
+            const inputSearch = controlWrap.querySelector("#input-page-spot-search");
+            if (inputSearch) {
+              inputSearch.addEventListener("input", (e) => {
+                activeSpotSearch = e.target.value;
+                renderPageSpotsGrid(spots, allLinks, spotsBox);
+              });
+            }
+
+            const chipsRow = controlWrap.querySelector("#page-spots-category-chips");
+            if (chipsRow) {
+              chipsRow.addEventListener("click", (e) => {
+                const chip = e.target.closest(".sub-filter-chip");
+                if (!chip) return;
+                chipsRow.querySelectorAll(".sub-filter-chip").forEach(c => c.classList.remove("active"));
+                chip.classList.add("active");
+                activeSpotCategory = chip.dataset.cat;
+                renderPageSpotsGrid(spots, allLinks, spotsBox);
+              });
+            }
+
+            renderPageSpotsGrid(spots, allLinks, spotsBox);
+          }
+        }
+      } else if (activePageDay === "time") {
+        if (timelineBox) timelineBox.style.display = "none";
+        if (mapsCard) mapsCard.style.display = "none";
+        if (linksCard) linksCard.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "block";
+          guidesBox.innerHTML = renderTimeGuidesHtml(trip.itinerary.timeGuides);
+        }
+      } else if (activePageDay === "souvenirs") {
+        if (timelineBox) timelineBox.style.display = "none";
+        if (mapsCard) mapsCard.style.display = "none";
+        if (linksCard) linksCard.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "block";
+          guidesBox.innerHTML = renderInteractiveSouvenirsHtml(trip.itinerary.souvenirs);
+          attachSouvenirEvents(guidesBox, trip.itinerary.souvenirs);
+        }
+      } else if (activePageDay === "matsuri" || activePageDay === "gourmet" || activePageDay === "packing" || activePageDay === "memo") {
+        if (timelineBox) timelineBox.style.display = "none";
+        if (mapsCard) mapsCard.style.display = "none";
+        if (linksCard) linksCard.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "block";
+          guidesBox.innerHTML = renderPdfDetailedGuides(trip.itinerary, activePageDay, trip);
+        }
+      } else {
+        // "all" または 各Day ("1", "2", "3") -> タイムラインのみに特化 (計画タブから手配・スポット・リンク・お土産・持ち物は除外)
+        if (timelineBox) timelineBox.style.display = "flex";
+        if (mapsCard) mapsCard.style.display = "none";
+        if (linksCard) linksCard.style.display = "none";
+        if (guidesBox) {
+          guidesBox.style.display = "none";
+          guidesBox.innerHTML = "";
+        }
+
+        const allRawDays = (trip.itinerary && trip.itinerary.days) || (trip.schedule && trip.schedule.days) || [];
+        let rawDays = allRawDays;
+        if (activePlan && activePlan.dayKeys && activePlan.dayKeys.length > 0) {
+          rawDays = allRawDays.filter(d => activePlan.dayKeys.includes(String(d.dayKey || d.day)));
+        }
+        if (rawDays.length > 0) {
+          let days = rawDays;
+          if (activePageDay !== "all") {
+            days = days.filter(d => String(d.dayKey || d.day) === activePageDay);
+          }
+
+          timelineBox.innerHTML = days.map(d => {
+            const dayLabel = d.dayLabel || `Day ${d.day}`;
+            return `
+            <div class="itinerary-day-box">
+              <div class="itinerary-day-header">
+                <div class="itinerary-day-title">${escapeHtml(dayLabel)}: ${escapeHtml(d.title)}</div>
+                <div class="itinerary-day-date">${escapeHtml(d.date || '')}</div>
+              </div>
+              <div class="timeline-event-list">
+                ${d.events.map(ev => {
+                  const query = ev.mapQuery || (ev.address ? `${ev.title} ${ev.address}` : ev.title);
+                  let gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+                  if (ev.place_id) {
+                    gmapUrl += `&query_place_id=${encodeURIComponent(ev.place_id)}`;
+                  }
+                  const isActiveNow = (typeof isEventCurrentlyActive === "function") && isEventCurrentlyActive(d.date, ev.time);
+                  const matchedExp = (typeof findExpenseForEvent === "function") && findExpenseForEvent(trip, ev.title, d.date);
+                  return `
+                    <div class="timeline-event-node ${isActiveNow ? 'active-now-event' : ''}">
+                      <div class="event-time-row">
+                        <span class="event-time">${escapeHtml(ev.time)}</span>
+                        ${isActiveNow ? '<span class="badge-active-now"><span class="pulse-dot"></span><span>📍 いまここ</span></span>' : ''}
+                        <span class="event-title">${escapeHtml(ev.title)}</span>
+                      </div>
+                      ${(ev.memo || ev.description) ? `<div class="event-memo">${(typeof formatBookingCodeWithActions === "function") ? formatBookingCodeWithActions(escapeHtml(ev.memo || ev.description), ev.title) : escapeHtml(ev.memo || ev.description)}</div>` : ''}
+                      <div class="map-action-row" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="btn-gmap">
+                          <span>📍 Googleマップで開く</span>
+                        </a>
+                        ${matchedExp ? `
+                          <span class="badge-expense-recorded" style="display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #16a34a; background: #dcfce7; padding: 3px 8px; border-radius: 4px; border: 1px solid #86efac;">✅ 支出済 ¥${matchedExp.amount.toLocaleString()}</span>
+                        ` : `
+                          <a href="index.html?trip=${trip.id}&user=${currentUser}&add_title=${encodeURIComponent(ev.title)}&add_date=${encodeURIComponent(d.date ? d.date.split(' ')[0] : '')}" class="btn-gmap" style="background: #f0f9ff; color: #0284c7; border-color: #bae6fd; font-weight: 700;">
+                            <span>💰 支出を記録</span>
+                          </a>
+                        `}
+                        ${(ev.links && ev.links.length > 0 ? ev.links : (ev.linkUrl ? [{ url: ev.linkUrl, title: ev.linkTitle }] : [])).map(l => `
+                          <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="btn-gmap" style="background: #eef2ff; color: #4338ca; border-color: #c7d2fe; font-weight: 700;">
+                            <span>🔗 ${escapeHtml(l.title || '公式特設サイト')}</span>
+                          </a>
+                        `).join("")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+          }).join("");
+
+          // 独立タブへのクイック案内（どの旅行でも共通ルール: お土産・持ち物・メモは独立タブにのみ集約）
+          const navQuickBtns = [];
+          const itin = trip.itinerary || {};
+          const hasSouv = !!(itin.souvenirs || trip.souvenirs);
+          const hasPack = !!(itin.packingAndClothing || trip.packingAndClothing);
+          const hasM = !!(itin.memo || itin.notes || trip.memo || trip.notes);
+
+          if (hasSouv) {
+            navQuickBtns.push(`<a href="index.html?trip=${trip.id}&user=${currentUser}#tab-souvenirs" class="btn btn-sm" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">🎁 お土産タブを開く</a>`);
+          }
+          if (hasPack) {
+            navQuickBtns.push(`<a href="index.html?trip=${trip.id}&user=${currentUser}#tab-packing" class="btn btn-sm" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">🎒 持ち物タブを開く</a>`);
+          }
+          if (hasM) {
+            navQuickBtns.push(`<a href="index.html?trip=${trip.id}&user=${currentUser}#tab-memo" class="btn btn-sm" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #1e293b; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">📝 メモタブを開く</a>`);
+          }
+
+          if (navQuickBtns.length > 0) {
+            timelineBox.innerHTML += `
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-top: 14px; margin-bottom: 24px; text-align: center;">
+                <div style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 8px;">
+                  📍 お土産・持ち物・メモは独立タブにのみ整理・表示されています
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                  ${navQuickBtns.join("")}
+                </div>
+              </div>
+            `;
+          }
+        }
+      }
+
+      if (typeof updateJumpToNowButtons === "function") updateJumpToNowButtons();
+      if (typeof renderNextEventCountdown === "function") renderNextEventCountdown(trip);
+    }
+
+    async function onTripSelected(newId) {
+      if (currentUser !== "A" || !isAdminUnlocked) return;
+      selectTrip(newId);
+
+      // 他旅行の残骸DOMを即座に完全クリア（異旅行データ漏洩防止）
+      const timelineBox = document.getElementById("page-timeline");
+      if (timelineBox) timelineBox.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted); font-size:13px;">旅程データを読み込み中...</div>';
+      const spotsBox = document.getElementById("page-spots-grid");
+      if (spotsBox) spotsBox.innerHTML = "";
+      const guidesBox = document.getElementById("page-guides-container");
+      if (guidesBox) guidesBox.innerHTML = "";
+      const linksBox = document.getElementById("page-links-list");
+      if (linksBox) linksBox.innerHTML = "";
+
+      if (typeof fetchTripDetails === "function") {
+        await fetchTripDetails(newId);
+      }
+      renderStandaloneItineraryPage();
+    }
+  </script>
+<script>
+    function selectStandalonePlan(planId) {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      try {
+        localStorage.setItem("tabipay_active_plan_" + trip.id, planId);
+        localStorage.setItem("tabipay_active_day_" + trip.id, "all");
+        activePageDay = "all";
+      } catch (e) {}
+      renderStandaloneItineraryPage();
+    }
+</script>
+</body>
+</html>

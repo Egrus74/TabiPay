@@ -1,0 +1,16 @@
+{
+  "name": "TabiPay - 旅程・精算管理",
+  "short_name": "TabiPay",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#121826",
+  "theme_color": "#1e293b",
+  "description": "旅行精算・立替・旅程しおり管理ツール（オフライン対応）",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TabiPay Demo - 旅行精算・しおり・割り勘PWA</title>
+  <meta name="author" content="Karari / Kar8">
+  <meta name="description" content="旅行の立替・割り勘・精算をシンプルに解決。代行立替や旅程管理、LINE共有対応。">
+  
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=20261130_210000">
+  <script>
+    // 即時アンロック保証（古いキャッシュが残っていても画面ロックを物理遮断・常時操作可能化）
+    try {
+      localStorage.setItem("tabipay_admin_unlocked", "true");
+      localStorage.setItem("tabipay_admin_session_token_v4", "unlocked_admin_master_token");
+      localStorage.setItem("tabipay_admin_expiry_v4", String(Date.now() + 30 * 24 * 60 * 60 * 1000));
+    } catch(e) {}
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TabiPay",
+    "applicationCategory": "TravelApplication",
+    "operatingSystem": "Web",
+    "author": { "@type": "Person", "name": "Karari / Kar8" },
+    "creator": { "@type": "Person", "name": "Karari / Kar8" },
+    "copyrightHolder": { "@type": "Person", "name": "Karari / Kar8" },
+    "copyrightYear": 2026,
+    "license": "https://opensource.org/licenses/MIT",
+    "codeRepository": "https://github.com/Egrus74/TabiPay"
+  }
+  </script>
+</head>
+<body>
+
+  <div class="app-container">
+    <div id="demo-mode-banner" style="background: #ecfdf5; border-bottom: 1px solid #a7f3d0; color: #065f46; padding: 6px 14px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+      <span><strong>DEMO MODE</strong> — サンプルデータで動作中（変更はブラウザに保存）</span>
+      <button type="button" onclick="window.resetTabiPayDemo && window.resetTabiPayDemo()" style="background: #059669; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;">リセット</button>
+    </div>
+    
+    <!-- Sticky Header & Tab Navigation Container -->
+    <div class="app-sticky-header">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-top">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="btn-hamburger" class="hamburger-btn" style="display: none;" title="設定・メニューを開く" aria-label="設定メニュー">
+              <span class="hamburger-line"></span>
+              <span class="hamburger-line"></span>
+              <span class="hamburger-line"></span>
+            </button>
+            <div class="logo-area">
+              <div class="logo-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><g transform="skewX(-12)" transform-origin="16 16"><path d="M8.5 10.5H24.5M16.5 10.5V23.5" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/></g></svg></div>
+              <div class="logo-text">
+                <h1>TabiPay</h1>
+                <span id="current-trip-title">認証待ち</span>
+              </div>
+            </div>
+          </div>
+          <div class="header-controls" style="display: flex; align-items: center; gap: 6px;">
+            <button id="btn-header-refresh" class="btn-sync-action btn-header-refresh btn-sync-trigger" style="display: none;" title="最新データに更新（同行者の入力分を即時同期・再読み込み）" aria-label="更新">
+              <span class="sync-icon">🔄</span>
+              <span class="sync-label">更新</span>
+            </button>
+            <button id="header-trip-badge" class="trip-badge-btn" style="display: none;" title="旅行を切り替える">
+              旅行選択 ▾
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Navigation Tabs (横スクロール不要の均等フィット) -->
+      <nav class="nav-tabs" id="main-nav-tabs">
+        <button class="tab-btn active" data-tab="tab-summary" id="nav-btn-summary">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span class="tab-label">サマリー</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-expenses" id="nav-btn-expenses">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 14h2"/></svg>
+          <span class="tab-label">支出</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-itinerary" id="nav-btn-itinerary">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="tab-label">計画</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-todo" id="nav-btn-todo">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+          <span class="tab-label">手配</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-spots" id="nav-btn-spots">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="tab-label">スポット</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-map" id="nav-btn-map">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span class="tab-label">地図</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-event" id="nav-btn-event">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span class="tab-label">イベント</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-souvenirs" id="nav-btn-souvenirs">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8H7.5a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8Zm0 0h4.5a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8Z"/></svg>
+          <span class="tab-label">お土産</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-packing" id="nav-btn-packing">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M6 20h12V10a6 6 0 0 0-12 0v10Z"/><path d="M9 6a3 3 0 0 1 6 0M9 14h6M9 17h6"/></svg>
+          <span class="tab-label">持ち物</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-memo" id="nav-btn-memo">
+          <svg class="tab-icon-svg" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="tab-label">メモ</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Main Content -->
+    <main class="app-main" id="app-main-content">
+
+      <!-- ========================================== -->
+      <!-- TRIP SUSPENDED / EXPIRED SCREEN             -->
+      <!-- ========================================== -->
+      <section id="trip-suspended-screen" class="card" style="display: none; margin: 20px auto; max-width: 520px; text-align: center; padding: 28px 20px; border: 1.5px solid #cbd5e1; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border-radius: var(--radius-lg);">
+        <div style="font-size: 54px; margin-bottom: 12px; line-height: 1;">🔒</div>
+        <h2 id="suspended-trip-title" style="font-size: 20px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">オンライン公開終了</h2>
+        <div id="suspended-trip-badge" style="display: inline-block; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: var(--radius-full); margin-bottom: 16px;">🌸 サンプル旅行 (アーカイブ)</div>
+        
+        <p id="suspended-trip-message" style="font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 16px;">
+          この旅行のオンライン公開期間は終了しました。<br>
+          旅行の精算データおよび旅程の全記録はサーバーに安全に保管されています。
+        </p>
+        
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px; font-size: 12.5px; color: #64748b;">
+          <div>⏱️ <strong>公開期限:</strong> <span id="suspended-trip-expiry">2026/10/13 23:59:59 (JST)</span></div>
+          <div style="margin-top: 6px; font-size: 11.5px; color: #94a3b8;">※ 再開が必要な場合は管理者へお問い合わせください。</div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 1: SUMMARY                             -->
+      <!-- ========================================== -->
+      <section id="tab-summary" class="tab-content active">
+        
+        <!-- Summary Stats Card -->
+        <div class="card summary-hero">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="card-title">精算結果・送金ルート</div>
+          </div>
+
+          <div class="summary-stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">支出総額 (確定)</div>
+              <div class="stat-value" id="stat-total-amount">¥0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">1人あたり平均</div>
+              <div class="stat-value" id="stat-per-person">¥0</div>
+            </div>
+          </div>
+
+          <!-- Transfer Route Cards -->
+          <div id="transfer-route-list" class="transfer-route-list">
+            <!-- Dynamic Injection -->
+          </div>
+
+          <div class="action-btn-row">
+            <button id="btn-copy-line-summary" class="btn-secondary">
+              💬 LINE共有用コピー
+            </button>
+            <button onclick="alert('PayPay送金機能: 精算結果の金額をタップまたはPayPayアプリの「送る」機能で直接送金できます。')" class="btn-secondary">
+              📱 PayPay送金案内
+            </button>
+          </div>
+        </div>
+
+        <!-- Member Breakdown Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 メンバー別 収支状況</div>
+          </div>
+          <div id="member-balance-list" class="member-balance-list">
+            <!-- Dynamic Injection -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: EXPENSES                            -->
+      <!-- ========================================== -->
+      <section id="tab-expenses" class="tab-content">
+        
+        <!-- Header Row -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; padding: 0 4px;">
+          <span style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">支出一覧 ＆ 立替明細</span>
+        </div>
+
+        <!-- Payer (Member) Filter Bar -->
+        <div class="expense-filter-bar member-filter-bar" id="expense-member-filters" style="margin-bottom: 6px;">
+          <!-- Dynamically injected member filter chips -->
+        </div>
+
+        <!-- Category Filter Bar -->
+        <div class="expense-filter-bar category-filter-bar" id="expense-category-filters">
+          <button class="filter-chip active" data-cat="all">すべて</button>
+          <button class="filter-chip" data-cat="transit">交通</button>
+          <button class="filter-chip" data-cat="stay">宿泊</button>
+          <button class="filter-chip" data-cat="food">飲食</button>
+          <button class="filter-chip" data-cat="sightseeing">観光</button>
+          <button class="filter-chip" data-cat="advance">立替</button>
+          <button class="filter-chip" data-cat="other">その他</button>
+        </div>
+
+        <!-- Filter Summary Bar -->
+        <div id="expense-filter-summary" class="expense-filter-summary-bar">
+          <!-- Dynamically Injected -->
+        </div>
+
+        <!-- Expenses List -->
+        <div id="expense-list" class="expense-list">
+          <!-- Dynamic Injection -->
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: ITINERARY & MAPS                      -->
+      <!-- ========================================== -->
+      <section id="tab-itinerary" class="tab-content">
+        
+        <!-- Itinerary Compact Header Toolbar (計画タブはタイムラインに特化) -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+          <div style="font-size: 14px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+            <span>🗺️ 旅程タイムライン</span>
+            <button type="button" id="btn-jump-now-itinerary" class="btn-jump-now" style="display: none;" title="当日の現在予定へジャンプ">
+              <span class="pulse-dot"></span><span>現在地へ</span>
+            </button>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <a id="btn-open-map-view" href="map.html" class="btn-secondary" 
+               style="text-decoration: none; padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
+              <span>🗺️ 地図</span>
+            </a>
+            <a id="btn-open-separate-itinerary" href="itinerary.html" target="_blank" rel="noopener noreferrer" class="btn-secondary" 
+               style="text-decoration: none; padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px;">
+              <span>全画面表示</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 次の予定カウントダウン（当日のみ動的表示） -->
+        <div id="itinerary-next-event-wrap" style="display: none; margin-bottom: 10px;"></div>
+
+        <!-- 🏷️ 旅程パターン（プラン）選択: スクロールで流れる通常フロー領域（sticky固定させない） -->
+        <div id="itinerary-plan-selector-box" style="display: none; margin-bottom: 12px;"></div>
+
+        <!-- Day & Guide Filter Chips (Sticky Under Navigation Tabs) -->
+        <div class="itinerary-sticky-chips-bar" id="wrap-itinerary-day-chips">
+          <div class="filter-chips-row" id="itinerary-day-chips">
+            <!-- Dynamic Chips Injection by renderItineraryTab() -->
+            <button class="filter-chip active" data-day="all">全日程</button>
+          </div>
+        </div>
+
+        <!-- Timeline Section -->
+        <div id="itinerary-timeline-container" class="itinerary-timeline">
+          <!-- Dynamic Injection -->
+        </div>
+
+        <!-- Comprehensive Travel Guides Container (Souvenirs, Packing, Matsuri, Gourmet) -->
+        <div id="itinerary-guides-container">
+          <!-- Dynamic Injection -->
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: TODO & BOOKING (手配・ToDoに完全一本化)  -->
+      <!-- ========================================== -->
+      <section id="tab-todo" class="tab-content">
+        <div id="todo-tab-content">
+          <!-- Dynamic Injection (ToDo & サマリー) -->
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: SPOTS & GOOGLE MAPS (スポット ＆ リンク集) -->
+      <!-- ========================================== -->
+      <section id="tab-spots" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="card-title">📍 スポット一覧（Googleマップ即座ナビ）</div>
+            <button type="button" id="btn-jump-to-map-tab" class="btn btn-sm" style="font-size: 11px; padding: 4px 10px; border-radius: var(--radius-full); background: var(--surface-secondary); color: var(--text-main); border: 1px solid var(--surface-border); font-weight: 700; cursor: pointer;">
+              🗺️ 地図タブを開く
+            </button>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+            タップするとGoogleマップアプリまたはブラウザで目的地の位置・経路・営業情報をすぐ確認できます。
+          </p>
+          <div id="spots-tab-content" class="spots-quick-grid">
+            <!-- Dynamic Injection by renderSpotsTab() -->
+          </div>
+        </div>
+
+        <!-- Related Links Card (関連リンクをスポットタブへ統合) -->
+        <div class="card" id="spots-links-card" style="margin-top: 16px;">
+          <div class="card-header">
+            <div class="card-title">🔗 関連リンク集（予約・交通・公式）</div>
+          </div>
+          <div id="spots-links-list" class="links-list-grid">
+            <!-- Dynamic Injection by renderSpotsTab() -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: ROUTE MAP (日毎ルート地図)             -->
+      <!-- ========================================== -->
+      <section id="tab-map" class="tab-content">
+        <div class="card" style="padding: 10px 14px; margin-bottom: 12px;">
+          <div class="card-header" style="justify-content: space-between; align-items: center; margin-bottom: 0;">
+            <div class="card-title" style="font-size: 13.5px;">🗺️ 日毎ルート地図 ＆ 拠点ホテル</div>
+            <a href="map.html" id="btn-map-tab-fullscreen" target="_blank" rel="noopener noreferrer" class="btn btn-sm"
+               style="text-decoration: none; padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; background: var(--surface-secondary); color: var(--text-main); border: 1px solid var(--surface-border); border-radius: var(--radius-full); font-weight: 700;">
+              <span>↗️ 全画面表示</span>
+            </a>
+          </div>
+        </div>
+        <div class="map-tab-container" style="width: 100%; height: calc(100vh - 175px); min-height: 480px; position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1px solid var(--surface-border);">
+          <iframe id="map-tab-iframe" src="" style="width: 100%; height: 100%; border: none;" title="TabiPay 日毎ルート地図"></iframe>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: EVENT DETAILS (祭Area ＆ ライブ)       -->
+      <!-- ========================================== -->
+      <section id="tab-event" class="tab-content">
+        <div class="card" style="margin-bottom: 14px;">
+          <div class="card-header" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div class="card-title">🎉 モデルコース・イベントハイライト (Demo)</div>
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+            旅行中のイベント規定、タイムテーブル、持ち物メモなどを1画面に集約できるガイドセクションのデモです。
+          </p>
+        </div>
+        <div id="event-tab-content"></div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: SOUVENIRS (お土産)                     -->
+      <!-- ========================================== -->
+      <section id="tab-souvenirs" class="tab-content">
+        <div id="souvenirs-tab-content">
+          <!-- Dynamic Injection -->
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: PACKING & CLOTHING (持ち物・装備)       -->
+      <!-- ========================================== -->
+      <section id="tab-packing" class="tab-content">
+        <div id="packing-tab-content">
+          <!-- Dynamic Injection -->
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: MEMO & NOTES (メモ・セトリ予習)         -->
+      <!-- ========================================== -->
+      <section id="tab-memo" class="tab-content">
+        <div id="memo-tab-content">
+          <!-- Dynamic Injection -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- HAMBURGER SETTINGS DRAWER (左上メニューから表示) -->
+    <!-- ========================================== -->
+    <div id="drawer-settings" class="drawer-overlay">
+      <div class="drawer-content modal-swipeable-horizontal" id="drawer-settings-content">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            設定
+          </div>
+          <button id="btn-close-drawer" class="modal-close-btn" title="閉じる" aria-label="閉じる">&times;</button>
+        </div>
+        <div class="drawer-body">
+          
+          <!-- 操作ユーザー切替（ヘッダーから移動してヘッダーをスッキリ化） -->
+          <div class="card" id="card-user-select" style="margin-bottom: 12px; display: none;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title" style="font-size: 13.5px;">操作ユーザー</div>
+            </div>
+            <div id="wrap-user-select">
+              <select id="header-user-select" class="form-select" style="font-size: 13px; font-weight: 600; width: 100%; padding: 8px 10px; border-radius: 6px;">
+                <!-- Dynamically populated only after authentication -->
+              </select>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">
+              ※ 支出を記録する際のデフォルト支払者になります。
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title" style="font-size: 13.5px;">現在の旅行情報</div>
+            </div>
+            <div style="font-size: 12.5px; display: flex; flex-direction: column; gap: 6px;">
+              <div><strong>旅行名:</strong> <span id="trip-settings-title"></span></div>
+              <div><strong>メンバー:</strong> <span id="trip-settings-members"></span></div>
+            </div>
+          </div>
+
+          <div class="card" id="card-trip-management" style="margin-bottom: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title" style="font-size: 13.5px;">旅行の切り替え (管理者)</div>
+            </div>
+            <button onclick="openTripSwitcherModal()" class="btn-primary" style="margin-bottom: 8px; font-size: 13px; padding: 10px;">
+              別の旅行に切り替える
+            </button>
+            <button id="btn-create-trip" class="btn-secondary" style="width: 100%; font-size: 13px; padding: 10px;">
+              新規旅行を作成する
+            </button>
+          </div>
+
+          <!-- 外観テーマ設定 & オフライン一括準備カード -->
+          <div class="card" style="margin-bottom: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title" style="font-size: 13.5px;">外観 & オフライン</div>
+            </div>
+            <div style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size: 11.5px; margin-bottom: 4px;">テーマ</label>
+              <div class="currency-selector-row" id="theme-selector-group">
+                <button type="button" class="currency-radio-label active" data-theme-val="auto">自動 (OS)</button>
+                <button type="button" class="currency-radio-label" data-theme-val="light">ライト</button>
+                <button type="button" class="currency-radio-label" data-theme-val="dark">ダーク</button>
+              </div>
+            </div>
+            <div>
+              <button type="button" id="btn-prepare-offline" class="btn-secondary" style="width: 100%; font-size: 12.5px; padding: 9px; font-weight: 700;">
+                出発前にデータを端末保存
+              </button>
+              <div id="offline-prep-status" style="font-size: 11px; color: var(--primary); text-align: center; margin-top: 4px;"></div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 16px; font-size: 11px; color: var(--text-muted);">
+            TabiPay • 左スワイプまたは背景タップで閉じます
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: ADD EXPENSE                       -->
+    <!-- ========================================== -->
+    <div id="modal-add-expense" class="modal-overlay">
+      <div class="modal-content modal-swipeable">
+        <!-- Swipe Bar (下にスワイプで閉じる) -->
+        <div class="modal-swipe-bar" title="下にスワイプして閉じる"></div>
+
+        <div class="modal-header">
+          <div class="modal-title" id="modal-expense-title">＋ 支出を記録</div>
+          <button class="modal-close-btn" title="閉じる" aria-label="閉じる">&times;</button>
+        </div>
+        <div class="modal-body" style="padding-top: 12px;">
+          
+          <form id="form-add-expense">
+            <input type="hidden" id="expense-edit-id" value="">
+
+            <!-- 1. 金額入力（最上部に配置・スクロール不要） -->
+            <div class="form-group" style="margin-bottom: 10px;">
+              <!-- 通貨切替（外貨対応：円・米ドル） -->
+              <div class="currency-selector-row" id="expense-currency-selector">
+                <button type="button" class="currency-radio-label active" data-cur="JPY">円 (¥)</button>
+                <button type="button" class="currency-radio-label" data-cur="USD">米ドル ($)</button>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <label class="form-label" for="expense-amount" style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 4px;">
+                  <span id="label-expense-currency">金額 (円)</span> *
+                </label>
+                <!-- 均等配分リアルタイム目安バッジ -->
+                <div id="equal-split-preview" style="font-size: 12px; font-weight: 700; color: #166534; display: none;"></div>
+              </div>
+              <div class="amount-input-wrapper">
+                <span class="currency-mark" id="expense-currency-mark">¥</span>
+                <input type="number" id="expense-amount" class="form-input amount-input" placeholder="0" required inputmode="numeric" autofocus>
+              </div>
+              <!-- 外貨自動換算プレビュー -->
+              <div id="foreign-calc-preview" class="foreign-calc-preview"></div>
+
+              <!-- 交通費・クイックアシストバー（交通選択時に自動表示・手動展開も可） -->
+              <div id="transit-helper-box" style="display: none; margin-top: 6px; padding: 6px 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+                <div style="font-size: 11px; font-weight: 700; color: #1e40af; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
+                  <span>🚅 交通費サポート（切符・バス・電車）</span>
+                  <span style="font-weight: normal; color: #64748b; font-size: 10.5px;">1人分運賃から一発計算</span>
+                </div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" id="btn-transit-double" class="btn btn-outline btn-xs" style="font-size: 11px; padding: 3px 8px; background: #ffffff; border-color: #3b82f6; color: #1d4ed8;">
+                    ✖️ 2名分に倍増（均等）
+                  </button>
+                  <button type="button" id="btn-transit-substitute" class="btn btn-outline btn-xs" style="font-size: 11px; padding: 3px 8px; background: #ffffff; border-color: #3b82f6; color: #1d4ed8;">
+                    🎫 相手の切符を全額立替
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 用途・項目名（空欄でも入力可能） -->
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="expense-title">用途・項目名（省略可）</label>
+              <input type="text" id="expense-title" class="form-input" placeholder="例: ランチ代、タクシー代（空欄でも登録可能）">
+            </div>
+
+            <!-- 3. カテゴリ & 支払者 -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="expense-category">カテゴリ</label>
+                <select id="expense-category" class="form-select">
+                  <option value="food">飲食 🍽️</option>
+                  <option value="transit">交通 🚅</option>
+                  <option value="stay">宿泊 🏨</option>
+                  <option value="sightseeing">観光 🎟️</option>
+                  <option value="advance">立替 🛍️</option>
+                  <option value="other">その他 📦</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="expense-payer">誰が支払った？</label>
+                <select id="expense-payer" class="form-select">
+                  <!-- Dynamically populated -->
+                </select>
+              </div>
+            </div>
+
+            <!-- 4. 割り勘方法 -->
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="expense-split-type">割り勘・分担の方法</label>
+              <select id="expense-split-type" class="form-select">
+                <option value="all">全員で等分（まとめて支払った）</option>
+                <option value="custom_amounts">各自の金額・比率を指定（均等でない配分）</option>
+                <option value="substitute">代行立替（特定の相手の代わりに全額支払った）</option>
+                <option value="custom">特定のメンバーのみで等分</option>
+              </select>
+            </div>
+
+            <!-- Custom Exact Amounts Input Group -->
+            <div id="custom-amounts-group" class="form-group" style="display: none; margin-bottom: 10px;">
+              <label class="form-label">各メンバーの負担額を入力</label>
+              <div id="custom-amounts-list" class="split-target-selector">
+                <!-- Dynamically populated per member input -->
+              </div>
+              <div id="custom-amounts-guide" style="font-size: 11.5px; margin-top: 6px;"></div>
+            </div>
+
+            <!-- Target Members Checkbox Group -->
+            <div id="split-target-group" class="form-group" style="display: none; margin-bottom: 10px;">
+              <label class="form-label">負担するメンバー（複数選択可）</label>
+              <div id="split-members-list" class="split-target-selector">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <!-- 5. 日付 (全幅独立行) -->
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="expense-date">日付</label>
+              <input type="date" id="expense-date" class="form-input" style="width: 100%; box-sizing: border-box;">
+            </div>
+
+            <!-- 6. メモ欄 (全幅独立行・横被り完全ゼロ) -->
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" for="expense-memo">メモ（店名・備考）</label>
+              <input type="text" id="expense-memo" class="form-input" placeholder="店名や備考を入力" style="width: 100%; box-sizing: border-box;">
+            </div>
+
+            <button type="submit" id="btn-submit-expense" class="btn-primary" style="margin-top: 4px; padding: 12px; font-weight: 800; font-size: 15px;">
+              この支出を登録する
+            </button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: MEMBER AMOUNT CALCULATOR (各自金額電卓) -->
+    <!-- ========================================== -->
+    <div id="modal-member-calculator" class="modal-overlay-calc" onclick="handleCalcBackdropClick(event)">
+      <div class="calc-modal-card" onclick="event.stopPropagation()">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 17px;">🧮</span>
+            <span id="calc-member-name" style="font-size: 14px; font-weight: 700; color: #1e293b;">金額計算</span>
+          </div>
+          <button type="button" onclick="closeMemberCalculator()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #94a3b8; line-height: 1; padding: 2px 6px;">&times;</button>
+        </div>
+
+        <div class="calc-display-wrap">
+          <div id="calc-expr-line" class="calc-expr-line">&nbsp;</div>
+          <div id="calc-result-line" class="calc-result-line">¥0</div>
+        </div>
+
+        <div class="calc-grid">
+          <button type="button" class="btn-calc-key btn-calc-clear" onclick="calcInputKey('C')">C</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('(')">(</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey(')')">)</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('/')">÷</button>
+
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('7')">7</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('8')">8</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('9')">9</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('*')">×</button>
+
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('4')">4</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('5')">5</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('6')">6</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('-')">−</button>
+
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('1')">1</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('2')">2</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('3')">3</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('+')">＋</button>
+
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('0')">0</button>
+          <button type="button" class="btn-calc-key" onclick="calcInputKey('00')">00</button>
+          <button type="button" class="btn-calc-key btn-calc-op" onclick="calcInputKey('BS')">⌫</button>
+          <button type="button" class="btn-calc-key btn-calc-eq" onclick="calcInputKey('=')">＝</button>
+        </div>
+
+        <button type="button" id="btn-apply-calc-result" class="btn-primary" style="width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border-radius: 10px;" onclick="applyCalcResultToCurrentMember()">
+          この金額を反映
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: GUEST ACCESS PASSCODE (初回必須認証)    -->
+    <!-- ========================================== -->
+    <div id="modal-guest-auth" class="modal-overlay">
+      <div class="modal-content" style="max-width: 380px;">
+        <div class="modal-header" style="border-bottom: 2px solid var(--primary-light);">
+          <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 20px;">🔒</span> 旅行アクセス認証
+          </div>
+        </div>
+        <div class="modal-body" style="padding-top: 16px;">
+          <div style="text-align: center; margin-bottom: 16px;">
+            <div id="guest-auth-trip-badge" style="display: inline-block; background: var(--primary-light); color: var(--primary); padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 8px;">
+              🌸 プライベート旅行
+            </div>
+            <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0;">
+              旅行の旅程・精算を閲覧・利用するには、<br><strong>初回のみ合言葉（パスワード）</strong>の入力が必要です。
+            </p>
+            <div style="font-size: 11px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 8px;">
+              ✓ 最初の1度だけ入力すれば次回以降は自動で開きます
+            </div>
+          </div>
+
+          <form id="form-guest-auth">
+            <div class="form-group">
+              <label class="form-label" for="input-guest-passcode" style="font-weight: 700;">合言葉 / パスワード</label>
+              <div style="position: relative;">
+                <input type="password" id="input-guest-passcode" class="form-input" placeholder="合言葉を入力" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       style="padding-right: 40px; font-size: 16px; font-weight: 600; text-align: center;">
+                <button type="button" id="btn-toggle-guest-pw" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-muted);" title="パスワードを表示/非表示">👁️</button>
+              </div>
+            </div>
+            <div id="guest-auth-error" style="color: #dc2626; font-size: 12px; font-weight: 700; margin-bottom: 12px; text-align: center; display: none;">
+              合言葉が正しくありません。正しい合言葉を入力してください。
+            </div>
+            <div id="guest-auth-lock-timer" style="color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; text-align: center; display: none; line-height: 1.5;">
+            </div>
+            <button type="submit" id="btn-submit-guest-auth" class="btn-primary" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 700;">
+              認証して旅行を開く ➔
+            </button>
+            <div id="guest-auth-admin-unlock-wrap" style="display: none; margin-top: 12px;">
+              <button type="button" id="btn-guest-admin-unlock" class="btn-secondary" style="width: 100%; padding: 11px; font-size: 13.5px; font-weight: 800; background: #f8fafc; border: 1.5px solid #0284c7; color: #0369a1; border-radius: 8px; cursor: pointer;">
+                🔐 管理者によるロック解除
+              </button>
+            </div>
+            <div style="text-align: center; margin-top: 12px; font-size: 11.5px; color: var(--text-muted);">
+              ※合言葉は旅行管理者にお問い合わせください。
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: ADMIN TOTP AUTH (STRICT ADMIN GATE) -->
+    <!-- ========================================== -->
+    <div id="modal-admin-auth" class="modal-overlay">
+      <div class="modal-content" style="max-width: 380px;">
+        <div class="modal-header">
+          <div class="modal-title">🔐 管理者TOTP認証</div>
+          <button class="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.5;">
+            旅行の切り替えや全機能の管理には、管理者本人の認証アプリに登録された<strong>6桁TOTPコード</strong>が必要です。<br>
+            <span style="font-size: 11.5px; color: #166534; background: #f0fdf4; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 6px; font-weight: 700;">
+              ✓ 認証後は7日間セッションが保持されます
+            </span>
+          </p>
+
+          <form id="form-admin-auth">
+            <div class="form-group">
+              <label class="form-label" for="input-admin-pin" style="font-weight: 700;">6桁のTOTP認証コード</label>
+              <input type="text" id="input-admin-pin" class="form-input" placeholder="000000" 
+                     maxlength="6" inputmode="numeric" pattern="\d{6}" required autofocus 
+                     style="letter-spacing: 6px; font-size: 22px; font-weight: 800; text-align: center; font-family: monospace;">
+            </div>
+            <div id="admin-auth-error" style="color: #dc2626; font-size: 12px; font-weight: 700; margin-bottom: 12px; display: none;">
+              TOTP認証コードが正しくありません（認証アプリに表示される最新の6桁コードを入力してください）
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn-secondary modal-close-btn" style="flex: 1;">キャンセル</button>
+              <button type="submit" class="btn-primary" style="flex: 1.5;">認証してロック解除</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: TRIP SWITCHER                     -->
+    <!-- ========================================== -->
+    <div id="modal-trip-switcher" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="modal-title">旅行の切り替え</div>
+          <button class="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 14px;">
+            旅行カードをタップすると該当の旅行に切り替わります。
+          </p>
+
+          <div id="trip-list-options">
+            <!-- Dynamically populated trip cards -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 3: CREATE NEW TRIP                   -->
+    <!-- ========================================== -->
+    <div id="modal-create-trip" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div class="modal-title">＋ 新しい旅行を作成</div>
+          <button class="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="form-create-trip">
+            <div class="form-group">
+              <label class="form-label" for="new-trip-title">旅行名 *</label>
+              <input type="text" id="new-trip-title" class="form-input" placeholder="例: 旅行、ドライブ旅" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="new-trip-members">参加メンバー (2名以上・カンマ区切り) *</label>
+              <input type="text" id="new-trip-members" class="form-input" placeholder="例: A, B, C" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="new-trip-id">旅行ID (半角英数)</label>
+                <input type="text" id="new-trip-id" class="form-input" placeholder="例: trip01">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="new-trip-pin">合言葉 / PIN</label>
+                <input type="text" id="new-trip-pin" class="form-input" placeholder="例: pass123">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="new-trip-date">日程</label>
+              <input type="text" id="new-trip-date" class="form-input" placeholder="例: 2027/01/15 - 01/18">
+            </div>
+
+            <button type="submit" class="btn-primary" style="margin-top: 10px;">
+              旅行を作成する
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: CODE ZOOM (予約番号・お預かり番号拡大表示) -->
+    <div id="modal-code-zoom" class="modal-code-zoom-overlay" onclick="closeCodeZoomModal()">
+      <div class="modal-code-zoom-card" onclick="event.stopPropagation()">
+        <div class="code-zoom-title" id="code-zoom-title">予約番号・引換コード</div>
+        <div class="code-zoom-value" id="code-zoom-value">------</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+          改札窓口やフロント・係員へこの画面をご提示ください
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="btn-copy-zoomed-code" class="btn-secondary" style="flex: 1; padding: 10px; font-weight: 700;">
+            📋 コピー
+          </button>
+          <button type="button" onclick="closeCodeZoomModal()" class="btn-primary" style="flex: 1; padding: 10px; font-weight: 700;">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-msg" class="toast-msg"></div>
+
+    <!-- Floating Action Button (支出を記録・右下固定・認証前は非表示) -->
+    <button id="btn-open-modal" class="fab-btn" style="display: none;" title="支出を記録" aria-label="支出を記録">＋</button>
+
+    <!-- Scroll to Top Button (下部中央・FABと完全分離) -->
+    <button id="btn-scroll-top" class="scroll-top-btn" title="ページ最上部へ戻る" aria-label="上に戻る">
+      <span>↑</span> 上に戻る
+    </button>
+
+  </div>
+
+  <script src="demo-mock.js?v=1"></script>
+  <script src="app.js?v=demo1"></script>
+</body>
+</html>
