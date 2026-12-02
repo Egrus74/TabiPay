@@ -5,7 +5,8 @@
 旅行中の「立替・割り勘精算」「タイムライン形式のしおり」「日別スポットマップ」を1つのモバイル最適化UIにまとめたクライアントサイドPWAの公開デモ版です。
 
 - **プロダクト紹介スライド**: [`showcase.html`](showcase.html)（Apple Keynote風 6枚構成 / PDF出力対応）
-- **モック画像アセット**: [`assets/hero_iphone_mockup.png`](assets/hero_iphone_mockup.png) / [`assets/features_showcase.png`](assets/features_showcase.png)
+- **開発ストーリー (Note記事)**: [note.com/kar8/n/n0fdf3ec61373](https://note.com/kar8/n/n0fdf3ec61373)
+- **モック画像アセット**: [`assets/hero_iphone_mockup.png`](assets/hero_iphone_mockup.png) / [`assets/features_showcase.png`](assets/features_showcase.png) / [`assets/tabipay_note_cover.png`](assets/tabipay_note_cover.png)
 
 > **Note**: 本リポジトリはポートフォリオ・技術デモ用の公開版です。サンプルデータ（完全架空の「楓山・清流」「汐見ヶ浜」モデルプラン）のみを含み、変更内容はブラウザの `localStorage` に保存されます。
 
